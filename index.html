@@ -269,7 +269,7 @@
         { id: 3, name: "기벌포", x: 280, y: 610, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [2, 6, 9] }, 
         { id: 4, name: "장연", x: 210, y: 370, owner: "neutral", army: 1, type: "infantry", castle: 0, exhausted: false, adj: [10, 11, 28] },
         { id: 5, name: "관산성", x: 390, y: 580, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [1, 6, 8, 35, 52] }, 
-        { id: 6, name: "금마저", x: 340, y: 630, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [3, 5, 7] }, 
+        { id: 6, name: "금마저", x: 340, y: 630, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [3, 5, 7, 1] },
         { id: 7, name: "무진", x: 330, y: 700, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [6, 9, 35, 44] }, 
         { id: 9, name: "물아혜", x: 260, y: 750, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [3, 7, 44] },
   
@@ -358,8 +358,16 @@
             neutral: [{id:15, army:1, type:'spearman'}, {id:22, army:1, type:'infantry'}]
         }
     };
+    const nodesById = new Map();
+
+    function resetNodes() {
+        nodes = structuredClone(initialNodesData);
+        nodesById.clear();
+        for (const node of nodes) nodesById.set(node.id, node);
+    }
+
     function getNode(id) {
-        return nodes.find(n => n.id === id);
+        return nodesById.get(id);
     }
 
     function adjustMapScale() {
@@ -386,7 +394,7 @@
 
     function returnToHome() {
         if(!confirm("진행 중인 게임이 초기화됩니다. 메인 화면으로 돌아가시겠습니까?")) return;
-        nodes = structuredClone(initialNodesData);
+        resetNodes();
         game = { 
             turn: 1, goguryeoGold: 100, baekjeGold: 100, sillaGold: 100, 
             selectedNodeId: null, goguryeoDefeated: false, baekjeDefeated: false, sillaDefeated: false,
@@ -403,7 +411,7 @@
 
     function startGame(side) {
         playerSide = side;
-        nodes = structuredClone(initialNodesData);
+        resetNodes();
         
         const mapContainer = document.getElementById('map-container');
         const existingNodes = mapContainer.querySelectorAll('.node');
@@ -1004,7 +1012,17 @@
         }
     }
 
+    let aiTurnActive = false;
+
+    function setAITurn(active) {
+        aiTurnActive = active;
+        document.getElementById('btn-end-turn').disabled = active;
+        document.getElementById('game-screen').inert = active;
+    }
+
     function endPlayerTurn() {
+        if (aiTurnActive || pendingMoveData) return;
+        setAITurn(true);
         const logBox = document.getElementById('log-box');
         const countKey = playerSide + 'Gold';
         const pCount = nodes.filter(n => n.owner === playerSide).length;
@@ -1016,6 +1034,7 @@
         runAIChain(0);
         function runAIChain(index) {
             if (index >= order.length) {
+                setAITurn(false);
                 game.turn += 1;
                 
                 const style = sideStyles[playerSide];
@@ -1042,7 +1061,9 @@
                 try {
                     runEnemyAITurn(currentAISide, currentAISide + 'Gold', game[currentAISide + 'Defeated']);
                 } catch(e) {
-                    console.log("AI 연산 내부 충돌 무시 및 우회 프로세스 가동");
+                    const message = `[제 ${game.turn}턴] ${style.name} AI 행동 중 오류가 발생해 다음 순서로 넘어갑니다.`;
+                    console.error(message, e);
+                    logBox.insertAdjacentHTML('beforeend', `<span class="sys-msg">${message}</span><br>`);
                 }
                 runAIChain(index + 1);
             }, 400);
