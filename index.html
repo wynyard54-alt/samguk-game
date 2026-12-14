@@ -87,7 +87,7 @@
         }
         
         .node { position: absolute;
-            width: 36px; height: 36px; border-radius: 50%; background-color: #94a3b8; border: 2px solid #ffffff; z-index: 10; cursor: pointer; transform: translate(-50%, -50%);
+            width: 34px; height: 34px; border-radius: 9px 9px 15px 15px; background-color: #94a3b8; border: 2px solid #ffffff; z-index: 10; cursor: pointer; transform: translate(-50%, -50%);
             transition: all 0.2s; display: flex; flex-direction: column; justify-content: center; align-items: center; box-shadow: 0 4px 8px rgba(0,0,0,0.2);
         }
         .node:hover { transform: translate(-50%, -50%) scale(1.15); box-shadow: 0 0 15px #f59e0b;
@@ -100,9 +100,12 @@
         .node.neutral { background-color: #475569; }
         .node.selected { border-color: #f59e0b; box-shadow: 0 0 22px #f59e0b; width: 42px; height: 42px; }
         
-        .node.unrevealed { background-color: #64748b !important; border-color: #475569 !important; box-shadow: none !important; }
+        .node.unrevealed { background-color: #24323dcc !important; border: 1px solid #eedcb0 !important; width: 19px; height: 19px; box-shadow: none !important; }
         .node.unrevealed .unit-icon, .node.unrevealed .army-count, .node.unrevealed .castle-icon { display: none !important; }
-        .node.unrevealed .node-label { background: #cbd5e1; color: #475569; }
+        .node.unrevealed::before, .node.neutral:not(.unrevealed):has(.unit-icon:empty)::before { content: ""; width: 11px; height: 10px; background: #f6e6c3;
+            clip-path: polygon(0 0,20% 0,20% 30%,40% 30%,40% 0,60% 0,60% 30%,80% 30%,80% 0,100% 0,100% 100%,60% 100%,60% 70%,40% 70%,40% 100%,0 100%); }
+        .node.unrevealed .node-label { background: #15212ad9; color: #f6e6c3; bottom: -18px; }
+        .node:hover { z-index: 15; }
 
         .node.has-castle { border-color: #f97316; border-width: 3px; box-shadow: 0 0 14px rgba(249, 115, 22, 0.7); }
         .node .unit-icon { font-size: 11px; font-weight: bold; color: #fff; margin-bottom: -3px; pointer-events: none; text-shadow: none !important; }
@@ -116,9 +119,10 @@
 
         svg { position: absolute; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
     
-    /* 🗺️ 길(노선) 스타일: 밝은 연두색 & 화이트 외곽선 보정 */
-    line { 
-        stroke: #84cc16; 
+    /* 🗺️ 길(노선) 스타일: 밝은 금색 & 화이트 외곽선 보정 */
+    :where(#svg-lines) :is(line, path) {
+        fill: none; 
+        stroke: #ffedb5; 
         stroke-width: 2; 
         stroke-linecap: round; 
         opacity: 0.9; 
@@ -126,14 +130,14 @@
         filter: drop-shadow(0px 0px 1px #ffffff) drop-shadow(0px 2px 3px rgba(0, 0, 0, 0.5));
     }
         /* 해상 루트는 푸른 바다와 대비되는 밝은 하늘색 점선 처리 */
-        line.sea-route { 
-        stroke: #0ea5e9; 
+        .sea-route { 
+        stroke: #a5f3fc; 
         stroke-width: 2; 
         stroke-dasharray: 5 4; 
         opacity: 0.95; 
         filter: drop-shadow(0px 0px 1px #ffffff) drop-shadow(0px 2px 4px rgba(0, 0, 0, 0.7));
     }
-    line.hidden-line { opacity: 0.03; filter: none; }
+    .hidden-line { opacity: 0.03; filter: none; }
 
         .panel { width: 450px; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); display: flex; flex-direction: column; gap: 15px; box-sizing: border-box; }
         .status-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 5px; }
@@ -209,6 +213,7 @@
     <div class="container">
         <div id="map-scaler-wrapper">
             <div id="map-container">
+                <canvas id="territory" width="800" height="950" aria-hidden="true" style="position:absolute;pointer-events:none"></canvas>
                 <svg id="svg-lines"></svg>
             </div>
 
@@ -257,6 +262,8 @@
     </div>
 </div>
 
+<script src="coast.js"></script>
+<script src="territory.js"></script>
 <script>
     let playerSide = 'silla';
     let pendingMoveData = null;
@@ -266,55 +273,55 @@
         { id: 0, name: "위례성(백제수도)", x: 330, y: 450, owner: "neutral", army: 0, type: null, castle: 1, exhausted: false, adj: [2, 11, 13, 52] }, 
         { id: 1, name: "웅진", x: 335, y: 560, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [2, 5, 6, 52] },
         { id: 2, name: "당항성", x: 300, y: 510, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [0, 1, 3] },
-        { id: 3, name: "기벌포", x: 280, y: 610, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [2, 6, 9] }, 
-        { id: 4, name: "장연", x: 210, y: 370, owner: "neutral", army: 1, type: "infantry", castle: 0, exhausted: false, adj: [10, 11, 28] },
+        { id: 3, name: "기벌포", x: 302, y: 608, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [2, 6, 9] }, 
+        { id: 4, name: "장연", x: 219, y: 371, owner: "neutral", army: 1, type: "infantry", castle: 0, exhausted: false, adj: [10, 11, 28] },
         { id: 5, name: "관산성", x: 390, y: 580, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [1, 6, 8, 35, 52] }, 
-        { id: 6, name: "금마저", x: 340, y: 630, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [3, 5, 7, 1] },
+        { id: 6, name: "금마저", x: 348, y: 639, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [3, 5, 7, 1] },
         { id: 7, name: "무진", x: 330, y: 700, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [6, 9, 35, 44] }, 
-        { id: 9, name: "물아혜", x: 260, y: 750, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [3, 7, 44] },
+        { id: 9, name: "물아혜", x: 280, y: 732, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [3, 7, 44] },
   
         { id: 10, name: "평양성", x: 270, y: 330, owner: "neutral", army: 2, type: "archer", castle: 0, exhausted: false, adj: [4, 11, 14, 50] }, 
         { id: 11, name: "개경", x: 280, y: 400, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [0, 4, 10, 13] }, 
-        { id: 12, name: "오골성 요새", x: 180, y: 230, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [14, 15, 20, 28] },
+        { id: 12, name: "오골성 요새", x: 180, y: 211, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [14, 15, 20, 28] },
  
         { id: 13, name: "매소성", x: 350, y: 380, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [0, 11, 51] }, 
         { id: 14, name: "철옹성", x: 270, y: 260, owner: "neutral", army: 1, type: "infantry", castle: 0, exhausted: false, adj: [10, 12, 18, 50] }, 
         { id: 15, name: "홀본", x: 260, y: 150, owner: "neutral", army: 0, type: null, castle: 1, exhausted: false, adj: [12, 18, 22] },
      
-        { id: 16, name: "매시달", x: 430, y: 270, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [17, 31, 50] }, 
-        { id: 17, name: "황초령", x: 490, y: 210, owner: "neutral", army: 1, type: "spearman", castle: 0, exhausted: false, adj: [16, 24] },
+        { id: 16, name: "매시달", x: 404, y: 261, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [17, 31, 50] }, 
+        { id: 17, name: "황초령", x: 480, y: 190, owner: "neutral", army: 1, type: "spearman", castle: 0, exhausted: false, adj: [16, 24] },
         { id: 18, name: "국내성(고구려수도)", x: 340, y: 170, owner: "neutral", army: 0, type: null, castle: 1, exhausted: false, adj: [14, 15, 21, 25] },
         { id: 19, name: "요동성", x: 160, y: 80, owner: "neutral", army: 1, type: "spearman", castle: 1, exhausted: false, adj: [20, 22, 26] },
         { id: 20, name: "안시성", x: 110, y: 130, owner: "neutral", army: 1, type: "infantry", castle: 0, exhausted: false, adj: [12, 19, 27] }, 
         { id: 21, name: "백두산 요새", x: 450, y: 100, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [18, 23, 24] },
         { id: 22, name: "현도성", x: 220, y: 30, owner: "neutral", army: 0, type: null, castle: 1, exhausted: false, adj: [15, 19, 25] },
-        { id: 23, name: "부여성", x: 400, y: 20, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [21, 24, 25] },
-        { id: 24, name: "책성(두만강하구)", x: 610, y: 60, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [17, 21, 23] },
+        { id: 23, name: "부여성", x: 400, y: 32, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [21, 24, 25] },
+        { id: 24, name: "책성(두만강하구)", x: 599, y: 48, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [17, 21, 23] },
         { id: 25, name: "신성", x: 300, y: 80, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [18, 22, 23] },
         { id: 26, name: "숙군성", x: 40, y: 70, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [19, 27] },
         { id: 27, name: "건안성", x: 75, y: 190, owner: "neutral", army: 0, type: null, castle: 1, exhausted: false, adj: [20, 26, 28] },
         { id: 28, name: "비사성", x: 40, y: 240, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [4, 12, 27] },
         { id: 8, name: "금돌성", x: 440, y: 585, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [5, 32, 53] },
-        { id: 30, name: "거벌모라", x: 580, y: 490, owner: "neutral", army: 1, type: "infantry", castle: 0, exhausted: false, adj: [31, 34, 36] }, 
-        { id: 31, name: "익령현", x: 510, y: 380, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [16, 30, 42, 51, 52] }, 
+        { id: 30, name: "거벌모라", x: 559, y: 485, owner: "neutral", army: 1, type: "infantry", castle: 0, exhausted: false, adj: [31, 34, 36] }, 
+        { id: 31, name: "익령현", x: 495, y: 377, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [16, 30, 42, 51, 52] }, 
         { id: 32, name: "달구벌", x: 490, y: 620, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [8, 33, 35] }, 
-        { id: 33, name: "경주(금성-신라수도)", x: 555, y: 640, owner: "neutral", army: 0, type: null, castle: 1, exhausted: false, adj: [32, 34, 36, 37, 39] }, 
-        { id: 34, name: "근오지", x: 590, y: 585, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [30, 33, 36] }, 
+        { id: 33, name: "경주(금성-신라수도)", x: 552, y: 637, owner: "neutral", army: 0, type: null, castle: 1, exhausted: false, adj: [32, 34, 36, 37, 39] }, 
+        { id: 34, name: "근오지", x: 579, y: 579, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [30, 33, 36] }, 
         { id: 35, name: "대야성", x: 440, y: 680, owner: "neutral", army: 1, type: "spearman", castle: 0, exhausted: false, adj: [5, 7, 32, 38, 39] }, 
         { id: 36, name: "고타군", x: 530, y: 550, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [30, 33, 34, 53] },
-        { id: 37, name: "거칠산", x: 570, y: 715, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [33, 39, 41] },
+        { id: 37, name: "거칠산", x: 548, y: 698, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [33, 39, 41] },
       
-        { id: 38, name: "원촌", x: 400, y: 760, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [35, 39, 44, 46] },
-        { id: 39, name: "탁순국", x: 490, y: 740, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [33, 35, 37, 38, 41] },
-        { id: 40, name: "야마토", x: 760, y: 770, owner: "neutral", army: 2, type: "archer", castle: 1, exhausted: false, adj: [43, 48] },
-        { id: 41, name: "대마도", x: 550, y: 800, owner: "neutral", army: 1, type: "infantry", castle: 0, exhausted: false, adj: [37, 39, 43, 46] },
-        { id: 42, name: "우산국", x: 660, y: 440, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [31] },
-        { id: 43, name: "규슈", x: 660, y: 810, owner: "neutral", army: 1, type: "spearman", castle: 0, exhausted: false, adj: [41, 40] },
-        { id: 44, name: "복홀", x: 330, y: 790, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [7, 9, 38, 45] }, 
-        { id: 45, name: "탐라", x: 280, y: 890, owner: "neutral", army: 1, type: "infantry", castle: 0, exhausted: false, adj: [44, 46] },
-        { id: 46, name: "남해 해상요충", x: 420, y: 830, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [38, 41, 45, 47] },
-        { id: 47, name: "시코쿠 포구", x: 600, y: 900, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [46, 48] },
-        { id: 48, name: "혼슈 서부관문", x: 740, y: 860, owner: "neutral", army: 1, type: "spearman", castle: 0, exhausted: false, adj: [40, 47] },
+        { id: 38, name: "원촌", x: 397, y: 726, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [35, 39, 44, 46] },
+        { id: 39, name: "탁순국", x: 485, y: 707, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [33, 35, 37, 38, 41] },
+        { id: 40, name: "야마토", x: 755, y: 768, owner: "neutral", army: 2, type: "archer", castle: 1, exhausted: false, adj: [48] },
+        { id: 41, name: "대마도", x: 540, y: 810, owner: "neutral", army: 1, type: "infantry", castle: 0, exhausted: false, adj: [37, 39, 43, 46, 48] },
+        { id: 42, name: "우산국", x: 663, y: 462, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [31] },
+        { id: 43, name: "규슈", x: 597, y: 896, owner: "neutral", army: 1, type: "spearman", castle: 0, exhausted: false, adj: [41, 46, 47] },
+        { id: 44, name: "복홀", x: 315, y: 769, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [7, 9, 38, 45] }, 
+        { id: 45, name: "탐라", x: 285, y: 894, owner: "neutral", army: 1, type: "infantry", castle: 0, exhausted: false, adj: [44, 46] },
+        { id: 46, name: "남해 해상요충", x: 419, y: 822, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [38, 41, 45, 43] },
+        { id: 47, name: "시코쿠 포구", x: 755, y: 837, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [43, 48] },
+        { id: 48, name: "혼슈 서부관문", x: 669, y: 811, owner: "neutral", army: 1, type: "spearman", castle: 0, exhausted: false, adj: [40, 47, 41] },
         { id: 50, name: "흘골산성", x: 330, y: 300, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [10, 14, 16, 51] }, 
         { id: 51, name: "철원성", x: 390, y: 340, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [13, 31, 50] }, 
         { id: 52, name: "국원성", x: 395, y: 490, owner: "neutral", army: 0, type: null, castle: 0, exhausted: false, adj: [0, 1, 5, 31, 53] }, 
@@ -435,7 +442,7 @@
 
         const style = sideStyles[playerSide];
         document.getElementById('game-title').innerText = `🗺️ 삼국 영토 전쟁 v2.1.2 (${style.name.split('(')[0]})`;
-        document.getElementById('game-subtitle').innerText = `${style.title} 전성기 프로토콜 엔진 가동`;
+        document.getElementById('game-subtitle').innerText = `${style.title} · 정찰한 땅에 세력 색이 표시됩니다. 성을 선택하면 관할지가 밝아집니다.`;
         document.getElementById('recruit-title').innerText = `⚔️ ${style.name.split('(')[0]} 군사 배치`;
         
         const endBtn = document.getElementById('btn-end-turn');
@@ -497,6 +504,10 @@
         updateMapUI();
     }
 
+    // Bend long crossings away from unrelated ports.
+    const bends = { '41-48': '605 783', '43-46': '505 896', '43-47': '696 899' };
+    const seaRoutes = new Set(['4-28','31-42','37-41','39-41','38-46','41-46','41-43','44-45','45-46','43-46','43-47','41-48','47-48']);
+
     function initMap() {
         const mapContainer = document.getElementById('map-container');
         const svg = document.getElementById('svg-lines');
@@ -510,11 +521,16 @@
                     drawnEdges.add(edgeKey);
                     const target = getNode(targetId);
                     if(!target) return;
-                    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-                    line.setAttribute("x1", node.x); line.setAttribute("y1", node.y);
-                    line.setAttribute("x2", target.x); line.setAttribute("y2", target.y);
+                    const bend = bends[edgeKey];
+                    const line = document.createElementNS("http://www.w3.org/2000/svg", bend ? "path" : "line");
+                    if (bend) {
+                        line.setAttribute("d", `M${node.x} ${node.y} Q${bend} ${target.x} ${target.y}`);
+                    } else {
+                        line.setAttribute("x1", node.x); line.setAttribute("y1", node.y);
+                        line.setAttribute("x2", target.x); line.setAttribute("y2", target.y);
+                    }
                     line.setAttribute("id", `line-${edgeKey}`);
-                    if ((node.id === 4 && target.id === 20) || (node.id === 20 && target.id === 4)) {
+                    if (seaRoutes.has(edgeKey)) {
                         line.setAttribute("class", "sea-route");
                     }
                     svg.appendChild(line);
@@ -642,6 +658,7 @@
 
     function updateMapUI() {
         const visibleIds = getVisibleNodeIds();
+        territories.draw(nodes, visibleIds, game.selectedNodeId);
         nodes.forEach(node => {
             const div = node.domElement;
             if(!div) return;
