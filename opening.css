@@ -79,7 +79,7 @@
 #prologue::backdrop {background:#061119e8;}
 .story-map {
     width:min(100%,36vh); aspect-ratio:800/950; margin:0 auto 22px;
-    position:relative; background:linear-gradient(#08203147,#08203180),url('Gemini_Generated_Image_oamm6aoamm6aoamm.png') center/cover;
+    position:relative; background:linear-gradient(#08203147,#08203180),url('map.webp') center/cover;
 }
 .capital {position:absolute; width:13px;height:13px;border-radius:50%;background:currentColor; border:2px solid white; box-shadow:0 0 0 9px #ffffff47,0 0 24px 8px currentColor; transform:translate(-50%,-50%);}
 #prologue small, #prologue #next-chapter {color:#efcf91;}
@@ -103,3 +103,24 @@
     .capital {transition:top .65s,left .65s,color .65s;}
 }
 @keyframes ink {from {opacity:0; transform:translateY(9px);}}
+
+#arrival {
+    text-align:center; background:none; color:#f7e8c7; border:0;
+    font-family:"Noto Serif CJK KR", Batang, serif;
+    width:min(86vw,400px); padding:10px;
+}
+#arrival::backdrop {background:radial-gradient(ellipse at center,#254453,#0d202b 75%);}
+#arrival .era {color:#dfbc7f; font-size:13px;}
+#arrival h2 {font-size:clamp(20px,6vw,29px); margin:24px 0 10px;}
+#arrival p {font:14px sans-serif; color:#d4dbd9;}
+.loading-track {height:2px; margin:32px auto; background:#ffffff26; width:75%; overflow:hidden;}
+.loading-track::before {
+    content:""; display:block; width:50%; height:100%;
+    background:linear-gradient(90deg,transparent,#ffdc92,transparent);
+    animation:unroll 1.4s ease-in-out infinite alternate;
+}
+@keyframes unroll {to {transform:translateX(100%);}}
+@media(prefers-reduced-motion:reduce) {.loading-track::before {animation:none; width:100%;}}
+.failed .loading-track {display:none;}
+#arrival button {color:#f1d69c; padding:12px; font:inherit; font-size:14px; background:none; border:1px solid #dfbc7f88; cursor:pointer;}
+#arrival button:disabled {visibility:hidden;}

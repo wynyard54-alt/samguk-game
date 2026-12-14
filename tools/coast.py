@@ -10,7 +10,7 @@ with sync_playwright() as p:
     page.goto('http://map.local/')
     rows = page.evaluate("""async () => {
         const image = new Image();
-        image.src = getComputedStyle(document.querySelector('#map-container')).backgroundImage.slice(5,-2);
+        image.src = 'Gemini_Generated_Image_oamm6aoamm6aoamm.png';
         await image.decode();
         const canvas = document.createElement('canvas');
         canvas.width = 800;
